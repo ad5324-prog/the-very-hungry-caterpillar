@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Very Hungry Caterpillar Lesson</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&display=swap');
+
+        :root {
+            --caterpillar-green: #76b041;
+            --apple-red: #e74c3c;
+            --sun-yellow: #f1c40f;
+        }
+
+        body {
+            font-family: 'Comic Neue', cursive;
+            background-color: #f0fdf4;
+            margin: 0;
+            overflow-x: hidden;
+            touch-action: manipulation;
+        }
+
+        /* High Quality Image Styling */
+        .vocab-img {
+            width: 180px;
+            height: 180px;
+            object-fit: contain;
+            filter: drop-shadow(0 10px 8px rgba(0,0,0,0.15));
+        }
+
+        /* Card Flip Styles */
+        .card-container {
+            perspective: 1000px;
+            width: 240px;
+            height: 320px;
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style: preserve-3d;
+            cursor: pointer;
+        }
+
+        .card-inner.is-flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 30px;
+            box-shadow: 0 12px 20px rgba(0,0,0,0.15);
+            border: 6px solid white;
+        }
+
+        .card-front {
+            background-color: white;
+            color: #333;
+        }
+
+        .card-back {
+            background-color: var(--caterpillar-green);
+            color: white;
+            transform: rotateY(180deg);
+        }
+
+        /* Buttons */
+        .btn-game {
+            transition: all 0.2s;
+            border-bottom: 8px solid rgba(0,0,0,0.2);
+        }
+        .btn-game:active {
+            transform: translateY(4px);
+            border-bottom-width: 2px;
+        }
+
+        /* Blurry Card Specifics */
+        #blurry-target-img {
+            transition: filter 0.6s ease;
+            max-width: 280px;
+            max-height: 280px;
+            object-fit: contain;
+        }
+
+        @keyframes wiggle {
+            0%, 100% { transform: rotate(-3deg); }
+            50% { transform: rotate(3deg); }
+        }
+        .wiggle { animation: wiggle 2s infinite ease-in-out; }
+        
+        .caterpillar-main { width: 150px; height: auto; }
+    </style>
+</head>
+<body>
+
+    <div id="app" class="min-h-screen flex flex-col">
+        
+        <!-- Navigation Header -->
+        <header id="nav-header" class="hidden p-4 flex justify-between items-center bg-white shadow-md z-10">
+            <button onclick="showScreen('home')" class="bg-red-500 text-white p-3 rounded-full shadow-lg hover:scale-110 transition-transform">
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            </button>
+            <h2 id="game-title" class="text-3xl font-bold text-green-700"></h2>
+            <div class="w-12"></div>
+        </header>
+
+        <main class="flex-grow flex flex-col items-center justify-center p-4">
+            
+            <!-- HOME SCREEN -->
+            <section id="screen-home" class="text-center space-y-8 py-10">
+                <div class="space-y-2">
+                    <h1 class="text-5xl md:text-7xl font-bold text-green-600 drop-shadow-sm">The Very Hungry Caterpillar</h1>
+                </div>
+                
+                <div class="flex justify-center">
+                    <img src="https://img.icons8.com/color/512/caterpillar.png" class="caterpillar-main wiggle" alt="Caterpillar">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 max-w-5xl mx-auto w-full px-4">
+                    <button onclick="initFlashcards()" class="btn-game bg-green-500 text-white p-8 rounded-[40px] text-3xl font-bold">
+                        🗂️ Flashcards
+                    </button>
+                    <button onclick="initMissingGame()" class="btn-game bg-blue-500 text-white p-8 rounded-[40px] text-3xl font-bold">
+                        ❓ What's Missing?
+                    </button>
+                    <button onclick="initBlurryGame()" class="btn-game bg-purple-500 text-white p-8 rounded-[40px] text-3xl font-bold">
+                        🌫️ Blurry Cards
+                    </button>
+                </div>
+            </section>
+
+            <!-- FLASHCARDS SCREEN -->
+            <section id="screen-flashcards" class="hidden w-full max-w-6xl space-y-6">
+                <div class="flex flex-wrap justify-center gap-6" id="flashcard-grid"></div>
+
+                <div class="flex flex-wrap justify-center gap-4 mt-8">
+                    <button onclick="addFlashcard()" class="bg-blue-500 text-white px-8 py-4 rounded-2xl font-bold shadow-lg text-xl">➕ Add Card</button>
+                    <button onclick="removeFlashcard()" class="bg-red-400 text-white px-8 py-4 rounded-2xl font-bold shadow-lg text-xl">➖ Remove Card</button>
+                    <button onclick="shuffleFlashcards()" class="bg-orange-400 text-white px-8 py-4 rounded-2xl font-bold shadow-lg text-xl">🔀 Shuffle</button>
+                    <button onclick="playAllWords()" class="bg-purple-500 text-white px-8 py-4 rounded-2xl font-bold shadow-lg text-xl">🔊 Listen All</button>
+                </div>
+            </section>
+
+            <!-- WHAT IS MISSING SCREEN -->
+            <section id="screen-missing" class="hidden w-full max-w-6xl space-y-6">
+                <div class="flex flex-wrap justify-center gap-6" id="missing-grid"></div>
+                <div class="flex justify-center mt-8">
+                    <button onclick="initMissingGame()" class="bg-orange-400 text-white px-10 py-5 rounded-2xl font-bold text-2xl shadow-lg">🔀 Shuffle Placement</button>
+                </div>
+            </section>
+
+            <!-- BLURRY CARDS SCREEN -->
+            <section id="screen-blurry" class="hidden w-full max-w-2xl space-y-8 flex flex-col items-center">
+                <div id="blurry-card-box" class="bg-white p-10 rounded-[50px] shadow-2xl border-8 border-purple-100 w-96 h-[480px] flex flex-col items-center justify-center relative overflow-hidden">
+                    <img id="blurry-target-img" src="" class="vocab-img" alt="Hidden Item" onerror="this.src='https://img.icons8.com/fluency/512/question-mark.png'">
+                    <div id="blurry-label" class="text-5xl font-bold mt-10 uppercase text-purple-700 hidden">Apples</div>
+                </div>
+                
+                <div class="flex flex-col sm:flex-row gap-4 w-full justify-center">
+                    <button id="btn-blur-action" onclick="handleBlurAction()" class="bg-purple-600 text-white px-12 py-6 rounded-3xl font-bold text-3xl shadow-xl active:scale-95 transition-all min-w-[300px]">
+                        ✨ Clear Blur (<span id="blur-count">3</span>)
+                    </button>
+                    <button onclick="nextBlurry()" class="bg-gray-200 text-gray-700 px-10 py-6 rounded-3xl font-bold text-2xl shadow-md">
+                        ➡️ Next
+                    </button>
+                </div>
+            </section>
+
+        </main>
+
+    </div>
+
+    <script>
+        const vocabData = [
+            { word: "apples", img: "https://img.icons8.com/fluency/512/apple.png", color: "#fee2e2" },
+            { word: "pears", img: "https://img.icons8.com/fluency/512/pear.png", color: "#f0fdf4" },
+            { word: "plums", img: "https://img.icons8.com/color/512/plum.png", color: "#f5f3ff" }, 
+            { word: "strawberries", img: "https://img.icons8.com/fluency/512/strawberry.png", color: "#fff1f2" },
+            { word: "oranges", img: "https://img.icons8.com/fluency/512/orange.png", color: "#fff7ed" },
+            { word: "cake", img: "https://img.icons8.com/fluency/512/cake.png", color: "#faf5ff" }, 
+            { word: "cone", img: "https://img.icons8.com/fluency/512/ice-cream-cone.png", color: "#fefce8" },
+            { word: "cheese", img: "https://img.icons8.com/fluency/512/cheese.png", color: "#fffbeb" },
+            { word: "lollipop", img: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍭</text></svg>", color: "#fdf2f8" },
+            { word: "pie", img: "https://img.icons8.com/fluency/512/pie.png", color: "#fff7ed" },
+            { word: "watermelon", img: "https://img.icons8.com/fluency/512/watermelon.png", color: "#f0fdf4" }
+        ];
+
+        const CATERPILLAR_IMG = "https://img.icons8.com/color/512/caterpillar.png";
+
+        let currentFlashcards = [];
+        let cardCount = 3;
+        
+        let currentBlurValue = 55;
+        let blurAttemptsLeft = 3;
+        let currentBlurItem = null;
+        let isReadyToShow = false;
+
+        function showScreen(screenId) {
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+
+            ['home', 'flashcards', 'missing', 'blurry'].forEach(s => {
+                const el = document.getElementById(`screen-${s}`);
+                if (el) el.classList.add('hidden');
+            });
+            document.getElementById('nav-header').classList.add('hidden');
+
+            const targetScreen = document.getElementById(`screen-${screenId}`);
+            if (targetScreen) targetScreen.classList.remove('hidden');
+            
+            if (screenId !== 'home') {
+                document.getElementById('nav-header').classList.remove('hidden');
+                const titles = { flashcards: "Flashcards", missing: "What's Missing?", blurry: "Blurry Guessing" };
+                document.getElementById('game-title').innerText = titles[screenId] || "";
+            }
+        }
+
+        // --- FLASHCARDS ---
+        function initFlashcards() {
+            cardCount = 3;
+            shuffleFlashcards();
+            showScreen('flashcards');
+        }
+
+        function shuffleFlashcards() {
+            const shuffled = [...vocabData].sort(() => 0.5 - Math.random());
+            currentFlashcards = shuffled.slice(0, cardCount);
+            renderFlashcards();
+        }
+
+        function addFlashcard() {
+            if (cardCount < 5) {
+                cardCount++;
+                shuffleFlashcards();
+            }
+        }
+
+        function removeFlashcard() {
+            if (cardCount > 1) {
+                cardCount--;
+                currentFlashcards.pop();
+                renderFlashcards();
+            }
+        }
+
+        function renderFlashcards() {
+            const grid = document.getElementById('flashcard-grid');
+            if (!grid) return;
+            grid.innerHTML = '';
+            currentFlashcards.forEach((item, index) => {
+                const container = document.createElement('div');
+                container.className = 'card-container';
+                container.innerHTML = `
+                    <div class="card-inner" id="card-${index}" onclick="flipCard(${index})">
+                        <div class="card-face card-front" style="background-color: ${item.color}">
+                            <img src="${item.img}" class="vocab-img mb-4" alt="${item.word}" onerror="this.src='https://img.icons8.com/fluency/512/question-mark.png'">
+                            <span class="text-3xl font-bold uppercase tracking-widest text-gray-800">${item.word}</span>
+                            <button onclick="speak('${item.word}'); event.stopPropagation();" class="mt-4 bg-gray-100 p-4 rounded-full hover:bg-white shadow-md text-2xl">🔊</button>
+                        </div>
+                        <div class="card-face card-back">
+                            <img src="${CATERPILLAR_IMG}" class="w-48 h-48 object-contain" alt="Caterpillar">
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(container);
+            });
+        }
+
+        function flipCard(index) {
+            const card = document.getElementById(`card-${index}`);
+            if (card) card.classList.toggle('is-flipped');
+        }
+
+        // --- MISSING GAME ---
+        function initMissingGame() {
+            const shuffled = [...vocabData].sort(() => 0.5 - Math.random());
+            const gameSet = shuffled.slice(0, 6);
+            const grid = document.getElementById('missing-grid');
+            if (!grid) return;
+            grid.innerHTML = '';
+
+            gameSet.forEach((item, index) => {
+                const container = document.createElement('div');
+                container.className = 'card-container';
+                container.innerHTML = `
+                    <div class="card-inner" id="missing-${index}" onclick="flipCardMissing(${index})">
+                        <div class="card-face card-front" style="background-color: ${item.color}">
+                            <img src="${item.img}" class="w-40 h-40 object-contain mb-2" alt="${item.word}" onerror="this.src='https://img.icons8.com/fluency/512/question-mark.png'">
+                            <span class="text-xl font-bold uppercase text-gray-700">${item.word}</span>
+                        </div>
+                        <div class="card-face card-back" style="background-color: #34495e; border-color: #2c3e50">
+                            <span class="text-8xl text-white">❓</span>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(container);
+            });
+            showScreen('missing');
+        }
+
+        function flipCardMissing(index) {
+            const card = document.getElementById(`missing-${index}`);
+            if (card) card.classList.toggle('is-flipped');
+        }
+
+        // --- BLURRY GAME ---
+        function initBlurryGame() {
+            nextBlurry();
+            showScreen('blurry');
+        }
+
+        function nextBlurry() {
+            currentBlurItem = vocabData[Math.floor(Math.random() * vocabData.length)];
+            currentBlurValue = 55;
+            blurAttemptsLeft = 3;
+            isReadyToShow = false;
+            
+            const targetImg = document.getElementById('blurry-target-img');
+            const label = document.getElementById('blurry-label');
+            const btn = document.getElementById('btn-blur-action');
+            
+            if (targetImg) {
+                targetImg.src = currentBlurItem.img;
+                targetImg.style.filter = `blur(${currentBlurValue}px)`;
+            }
+            if (label) {
+                label.innerText = currentBlurItem.word;
+                label.classList.add('hidden');
+            }
+            
+            if (btn) {
+                btn.classList.remove('pointer-events-none');
+                btn.style.opacity = "1";
+                updateBlurButton();
+            }
+        }
+
+        function handleBlurAction() {
+            if (isReadyToShow) {
+                revealBlurry();
+                return;
+            }
+
+            if (blurAttemptsLeft > 0) {
+                blurAttemptsLeft--;
+                currentBlurValue -= 16;
+                const targetImg = document.getElementById('blurry-target-img');
+                if (targetImg) targetImg.style.filter = `blur(${currentBlurValue}px)`;
+                
+                if (blurAttemptsLeft === 0) {
+                    isReadyToShow = true;
+                }
+                updateBlurButton();
+            }
+        }
+
+        function updateBlurButton() {
+            const btn = document.getElementById('btn-blur-action');
+            if (!btn) return;
+
+            if (isReadyToShow) {
+                btn.innerHTML = `👀 Show Answer`;
+                btn.className = "bg-green-500 text-white px-12 py-6 rounded-3xl font-bold text-3xl shadow-xl active:scale-95 transition-all min-w-[300px]";
+            } else {
+                btn.innerHTML = `✨ Clear Blur (<span id="blur-count">${blurAttemptsLeft}</span>)`;
+                btn.className = "bg-purple-600 text-white px-12 py-6 rounded-3xl font-bold text-3xl shadow-xl active:scale-95 transition-all min-w-[300px]";
+            }
+        }
+
+        function revealBlurry() {
+            const targetImg = document.getElementById('blurry-target-img');
+            const label = document.getElementById('blurry-label');
+            const btn = document.getElementById('btn-blur-action');
+            
+            if (targetImg) targetImg.style.filter = `blur(0px)`;
+            if (label) label.classList.remove('hidden');
+            if (btn) {
+                btn.innerHTML = `✅ Revealed!`;
+                btn.style.opacity = "0.5";
+                btn.classList.add('pointer-events-none');
+            }
+            speak(currentBlurItem.word);
+        }
+
+        // --- UTILS ---
+        function speak(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                let voiceText = text.toLowerCase();
+                if (voiceText === 'pears') voiceText = 'pairs';
+                
+                const utterance = new SpeechSynthesisUtterance(voiceText);
+                utterance.rate = 0.7;
+                utterance.pitch = 1.1;
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        function playAllWords() {
+            if (!('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            
+            let i = 0;
+            function sequence() {
+                if (i < currentFlashcards.length) {
+                    speak(currentFlashcards[i].word);
+                    i++;
+                    setTimeout(sequence, 1500);
+                }
+            }
+            sequence();
+        }
+
+        window.onload = () => showScreen('home');
+    </script>
+</body>
+</html>
